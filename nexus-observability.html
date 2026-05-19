@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nexus | AI-Native Observability</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Bebas+Neue&family=DM+Sans:ital,opsz,wght@0,9..40,200;0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050505;
+    --bg2: #0a0a0a;
+    --surface: #111111;
+    --border: rgba(255,255,255,0.07);
+    --text: #e8e8e0;
+    --muted: #666660;
+    --accent: #d4f542;
+    --accent2: #42d4f5;
+    --red: #f54242;
+    --mono: 'DM Mono', monospace;
+    --display: 'Bebas Neue', sans-serif;
+    --body: 'DM Sans', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--body);
+    font-size: 16px;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* NOISE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.4;
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 3px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--accent); }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 40px;
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(20px);
+    background: rgba(5,5,5,0.8);
+  }
+
+  .nav-logo {
+    font-family: var(--display);
+    font-size: 28px;
+    letter-spacing: 4px;
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .nav-links {
+    display: flex;
+    gap: 32px;
+    list-style: none;
+  }
+
+  .nav-links a {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+
+  .nav-links a:hover { color: var(--text); }
+
+  .nav-cta {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    background: var(--accent);
+    color: #000;
+    padding: 10px 20px;
+    text-decoration: none;
+    font-weight: 500;
+    transition: opacity 0.2s;
+  }
+
+  .nav-cta:hover { opacity: 0.85; }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 120px 40px 80px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(212,245,66,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(212,245,66,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    mask-image: radial-gradient(ellipse 80% 60% at 50% 50%, black 40%, transparent 100%);
+  }
+
+  .hero-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 24px;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.2s forwards;
+  }
+
+  .hero-title {
+    font-family: var(--display);
+    font-size: clamp(80px, 12vw, 180px);
+    line-height: 0.9;
+    letter-spacing: 2px;
+    color: var(--text);
+    opacity: 0;
+    animation: fadeUp 0.8s 0.4s forwards;
+  }
+
+  .hero-title span {
+    color: var(--accent);
+    display: block;
+  }
+
+  .hero-sub {
+    margin-top: 32px;
+    font-size: 17px;
+    font-weight: 300;
+    color: var(--muted);
+    max-width: 520px;
+    line-height: 1.7;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.6s forwards;
+  }
+
+  .hero-actions {
+    margin-top: 48px;
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.8s forwards;
+  }
+
+  .btn-primary {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    background: var(--accent);
+    color: #000;
+    padding: 14px 28px;
+    text-decoration: none;
+    font-weight: 500;
+    transition: all 0.2s;
+    display: inline-block;
+  }
+
+  .btn-primary:hover { opacity: 0.85; transform: translateY(-1px); }
+
+  .btn-ghost {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-decoration: none;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+    transition: color 0.2s, border-color 0.2s;
+  }
+
+  .btn-ghost:hover { color: var(--text); border-color: var(--text); }
+
+  .hero-ticker {
+    margin-top: 80px;
+    opacity: 0;
+    animation: fadeUp 0.8s 1s forwards;
+  }
+
+  .ticker-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+
+  .ticker-items {
+    display: flex;
+    gap: 40px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .ticker-item {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .ticker-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+    animation: pulse 2s infinite;
+  }
+
+  /* SCROLL INDICATOR */
+  .scroll-hint {
+    position: absolute;
+    bottom: 40px;
+    left: 40px;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    opacity: 0;
+    animation: fadeUp 0.8s 1.2s forwards;
+  }
+
+  .scroll-line {
+    width: 40px;
+    height: 1px;
+    background: var(--muted);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .scroll-line::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--accent);
+    animation: scanLine 2s infinite;
+  }
+
+  /* FEATURES */
+  .features {
+    padding: 120px 40px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: var(--border);
+  }
+
+  .feature-num {
+    padding: 60px;
+    background: var(--bg);
+    position: relative;
+    overflow: hidden;
+    transition: background 0.3s;
+  }
+
+  .feature-num:hover { background: var(--surface); }
+
+  .feat-index {
+    font-family: var(--display);
+    font-size: 100px;
+    line-height: 1;
+    color: rgba(255,255,255,0.04);
+    position: absolute;
+    top: 20px;
+    right: 30px;
+    pointer-events: none;
+  }
+
+  .feat-tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 20px;
+    display: block;
+  }
+
+  .feat-title {
+    font-family: var(--display);
+    font-size: 42px;
+    letter-spacing: 1px;
+    line-height: 1.1;
+    margin-bottom: 16px;
+  }
+
+  .feat-desc {
+    font-size: 15px;
+    color: var(--muted);
+    font-weight: 300;
+    line-height: 1.8;
+    max-width: 360px;
+  }
+
+  .feat-arrow {
+    display: inline-block;
+    margin-top: 24px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text);
+    text-decoration: none;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 4px;
+    transition: color 0.2s, border-color 0.2s;
+  }
+
+  .feat-arrow:hover { color: var(--accent); border-color: var(--accent); }
+
+  /* ALERT DEMO */
+  .demo-section {
+    padding: 120px 40px;
+    background: var(--bg2);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .section-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+
+  .section-title {
+    font-family: var(--display);
+    font-size: clamp(48px, 6vw, 90px);
+    line-height: 0.95;
+    letter-spacing: 2px;
+    margin-bottom: 60px;
+  }
+
+  .demo-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    max-width: 900px;
+  }
+
+  /* ALERT CARD */
+  .alert-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 24px;
+    border-radius: 2px;
+  }
+
+  .alert-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 16px;
+  }
+
+  .alert-app {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: var(--muted);
+  }
+
+  .alert-time {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  .alert-title-card {
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 12px;
+    color: var(--text);
+  }
+
+  .alert-badges {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .badge {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 1px;
+  }
+
+  .badge-high { background: rgba(245,66,66,0.15); color: var(--red); border: 1px solid rgba(245,66,66,0.3); }
+  .badge-open { background: rgba(212,245,66,0.1); color: var(--accent); border: 1px solid rgba(212,245,66,0.25); }
+
+  .alert-detail {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.7;
+    border-left: 2px solid var(--border);
+    padding-left: 12px;
+    margin-bottom: 12px;
+    font-weight: 300;
+  }
+
+  .alert-detail strong {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--accent);
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .alert-footer {
+    display: flex;
+    gap: 12px;
+    margin-top: 16px;
+  }
+
+  .alert-btn {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 8px 14px;
+    text-decoration: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    transition: all 0.2s;
+    cursor: pointer;
+    background: none;
+  }
+
+  .alert-btn:hover { color: var(--text); border-color: rgba(255,255,255,0.2); }
+  .alert-btn.primary { background: var(--accent); color: #000; border-color: var(--accent); }
+
+  /* CHAT DEMO */
+  .chat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 0;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .chat-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(255,255,255,0.02);
+  }
+
+  .chat-status-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 2s infinite;
+  }
+
+  .chat-title-bar {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: var(--muted);
+  }
+
+  .chat-body { padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+
+  .chat-msg {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+
+  .chat-avatar {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 500;
+  }
+
+  .avatar-user {
+    background: linear-gradient(135deg, #333, #222);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+
+  .avatar-ai {
+    background: var(--accent);
+    color: #000;
+  }
+
+  .chat-bubble { flex: 1; }
+
+  .chat-sender {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin-bottom: 5px;
+  }
+
+  .chat-text {
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.6;
+    font-weight: 300;
+  }
+
+  .chat-text code {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: rgba(255,255,255,0.06);
+    padding: 1px 5px;
+    color: var(--accent2);
+  }
+
+  /* MANIFESTO / PHILOSOPHY */
+  .philosophy {
+    padding: 140px 40px;
+    position: relative;
+  }
+
+  .phil-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    align-items: start;
+  }
+
+  .phil-left .big-stat {
+    font-family: var(--display);
+    font-size: clamp(100px, 15vw, 200px);
+    line-height: 0.85;
+    color: var(--text);
+    letter-spacing: -2px;
+  }
+
+  .phil-left .big-stat span {
+    color: var(--accent);
+  }
+
+  .phil-right {
+    padding-top: 20px;
+  }
+
+  .phil-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .phil-item {
+    padding: 28px 0;
+    border-bottom: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: 40px 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+
+  .phil-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    padding-top: 3px;
+  }
+
+  .phil-title {
+    font-size: 17px;
+    font-weight: 500;
+    margin-bottom: 8px;
+    color: var(--text);
+  }
+
+  .phil-desc {
+    font-size: 14px;
+    color: var(--muted);
+    font-weight: 300;
+    line-height: 1.8;
+  }
+
+  /* INTEGRATIONS */
+  .integrations {
+    padding: 120px 40px;
+    background: var(--bg2);
+  }
+
+  .int-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 1px;
+    background: var(--border);
+    margin-top: 60px;
+  }
+
+  .int-item {
+    background: var(--bg2);
+    padding: 32px 20px;
+    text-align: center;
+    transition: background 0.2s;
+  }
+
+  .int-item:hover { background: var(--surface); }
+
+  .int-name {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: var(--muted);
+  }
+
+  .int-icon {
+    font-size: 22px;
+    margin-bottom: 10px;
+    display: block;
+  }
+
+  /* SECURITY */
+  .security {
+    padding: 120px 40px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .sec-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 1px;
+    background: var(--border);
+    margin-top: 60px;
+    max-width: 700px;
+  }
+
+  .sec-badge {
+    background: var(--bg);
+    padding: 28px 20px;
+    text-align: center;
+    transition: background 0.2s;
+  }
+
+  .sec-badge:hover { background: var(--surface); }
+
+  .sec-name {
+    font-family: var(--display);
+    font-size: 18px;
+    letter-spacing: 1px;
+    color: var(--text);
+  }
+
+  .sec-sub {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--muted);
+    margin-top: 4px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .sec-features {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    margin-top: 60px;
+  }
+
+  .sec-feat {
+    border: 1px solid var(--border);
+    padding: 32px;
+  }
+
+  .sec-feat-num {
+    font-family: var(--display);
+    font-size: 48px;
+    color: var(--accent);
+    margin-bottom: 16px;
+    line-height: 1;
+  }
+
+  .sec-feat-title {
+    font-size: 16px;
+    font-weight: 500;
+    margin-bottom: 10px;
+  }
+
+  .sec-feat-desc {
+    font-size: 14px;
+    color: var(--muted);
+    font-weight: 300;
+    line-height: 1.8;
+  }
+
+  /* INVESTORS */
+  .investors {
+    padding: 120px 40px;
+    background: var(--bg2);
+    overflow: hidden;
+  }
+
+  .investor-marquee {
+    display: flex;
+    gap: 40px;
+    overflow: hidden;
+    margin-top: 48px;
+    position: relative;
+  }
+
+  .marquee-inner {
+    display: flex;
+    gap: 40px;
+    animation: marquee 30s linear infinite;
+    white-space: nowrap;
+  }
+
+  .investor-chip {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 16px 24px;
+    border: 1px solid var(--border);
+    background: var(--bg2);
+    flex-shrink: 0;
+  }
+
+  .inv-name {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .inv-company {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 1px;
+    color: var(--accent);
+  }
+
+  /* CTA */
+  .cta-section {
+    padding: 160px 40px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .cta-glow {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 60% 50% at 50% 50%, rgba(212,245,66,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .cta-title {
+    font-family: var(--display);
+    font-size: clamp(60px, 10vw, 140px);
+    line-height: 0.9;
+    letter-spacing: 2px;
+    position: relative;
+  }
+
+  .cta-title span { color: var(--accent); }
+
+  .cta-sub {
+    margin: 32px auto 0;
+    max-width: 480px;
+    font-size: 16px;
+    color: var(--muted);
+    font-weight: 300;
+    line-height: 1.7;
+    position: relative;
+  }
+
+  .cta-form {
+    margin-top: 48px;
+    display: flex;
+    gap: 0;
+    justify-content: center;
+    max-width: 440px;
+    margin-left: auto;
+    margin-right: auto;
+    position: relative;
+  }
+
+  .cta-input {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-right: none;
+    padding: 14px 18px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .cta-input::placeholder { color: var(--muted); }
+  .cta-input:focus { border-color: rgba(212,245,66,0.4); }
+
+  .cta-submit {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    padding: 14px 24px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: opacity 0.2s;
+  }
+
+  .cta-submit:hover { opacity: 0.85; }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 60px 40px 40px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 40px;
+  }
+
+  .footer-brand .logo {
+    font-family: var(--display);
+    font-size: 32px;
+    letter-spacing: 4px;
+    color: var(--text);
+    text-decoration: none;
+    display: block;
+    margin-bottom: 12px;
+  }
+
+  .footer-tagline {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  .footer-col h4 {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 20px;
+  }
+
+  .footer-col ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+
+  .footer-col a {
+    font-size: 14px;
+    color: var(--muted);
+    text-decoration: none;
+    font-weight: 300;
+    transition: color 0.2s;
+  }
+
+  .footer-col a:hover { color: var(--text); }
+
+  .footer-bottom {
+    border-top: 1px solid var(--border);
+    padding: 20px 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .footer-legal {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  /* DIVIDER */
+  .section-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 0 40px;
+  }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  @keyframes scanLine {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+
+  @keyframes marquee {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+
+  /* FADE IN ON SCROLL */
+  .reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* MARQUEE GRADIENT FADE */
+  .investor-marquee::before,
+  .investor-marquee::after {
+    content: '';
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 120px;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .investor-marquee::before { left: 0; background: linear-gradient(to right, var(--bg2), transparent); }
+  .investor-marquee::after { right: 0; background: linear-gradient(to left, var(--bg2), transparent); }
+
+  /* NOTIFICATION BAR */
+  .notif-bar {
+    background: rgba(212,245,66,0.08);
+    border-bottom: 1px solid rgba(212,245,66,0.15);
+    padding: 10px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .notif-bar span {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: var(--accent);
+  }
+
+  .notif-bar a {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: var(--text);
+    text-decoration: underline;
+  }
+
+  /* TERMINAL BLINK */
+  .cursor-blink::after {
+    content: '▮';
+    animation: blink 1s step-end infinite;
+    color: var(--accent);
+    margin-left: 4px;
+    font-size: 0.8em;
+  }
+
+</style>
+</head>
+<body>
+
+<!-- NOTIFICATION BAR -->
+<div class="notif-bar">
+  <span>● LIVE</span>
+  <span>Nexus is now in private beta —</span>
+  <a href="#waitlist">Request early access →</a>
+</div>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">NEXUS</a>
+  <ul class="nav-links">
+    <li><a href="#features">Features</a></li>
+    <li><a href="#platform">Platform</a></li>
+    <li><a href="#security">Security</a></li>
+    <li><a href="#company">About</a></li>
+  </ul>
+  <a href="#waitlist" class="nav-cta">Get Access</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-grid"></div>
+
+  <div class="hero-label">AI-Native Observability Platform</div>
+
+  <h1 class="hero-title">
+    STOP<br>
+    <span>WONDERING.</span><br>
+    START KNOWING.
+  </h1>
+
+  <p class="hero-sub">
+    Autonomous alerts. Conversational debugging. Coding agent integrations.
+    Nexus is a radically different approach to observability — built for teams who ship fast.
+  </p>
+
+  <div class="hero-actions">
+    <a href="#waitlist" class="btn-primary">Join the Waitlist</a>
+    <a href="#features" class="btn-ghost">See How It Works →</a>
+  </div>
+
+  <div class="hero-ticker">
+    <div class="ticker-label">Live system status</div>
+    <div class="ticker-items">
+      <div class="ticker-item"><span class="ticker-dot"></span>All systems operational</div>
+      <div class="ticker-item"><span class="ticker-dot"></span>3.2M alerts processed today</div>
+      <div class="ticker-item"><span class="ticker-dot"></span>Avg resolution time: 4.2min</div>
+      <div class="ticker-item"><span class="ticker-dot"></span>99.99% uptime this month</div>
+    </div>
+  </div>
+
+  <div class="scroll-hint">
+    <div class="scroll-line"></div>
+    Scroll to explore
+  </div>
+</section>
+
+<!-- FEATURES GRID -->
+<section class="features" id="features">
+  <div class="feature-num reveal">
+    <span class="feat-tag">Feature 01</span>
+    <span class="feat-index">01</span>
+    <h3 class="feat-title">AUTONOMOUS<br>ALERTS</h3>
+    <p class="feat-desc">Rich, actionable alerts that "just work". No setup required. Get notified, but only when it matters — no noise, no fatigue.</p>
+    <a href="#" class="feat-arrow">Learn More →</a>
+  </div>
+
+  <div class="feature-num reveal">
+    <span class="feat-tag">Feature 02</span>
+    <span class="feat-index">02</span>
+    <h3 class="feat-title">CONVERSATIONAL<br>DEBUGGING</h3>
+    <p class="feat-desc">Interrogate your app in plain language. Stop digging through mountains of telemetry. Ask questions, get answers instantly.</p>
+    <a href="#" class="feat-arrow">Learn More →</a>
+  </div>
+
+  <div class="feature-num reveal">
+    <span class="feat-tag">Feature 03</span>
+    <span class="feat-index">03</span>
+    <h3 class="feat-title">CODING AGENTS<br>WELCOME</h3>
+    <p class="feat-desc">Claude Code, Codex, Cursor — whatever your team uses. Nexus integrates tightly with all major coding agents to close the loop automatically.</p>
+    <a href="#" class="feat-arrow">Learn More →</a>
+  </div>
+
+  <div class="feature-num reveal">
+    <span class="feat-tag">Feature 04</span>
+    <span class="feat-index">04</span>
+    <h3 class="feat-title">PERFECT<br>MEMORY</h3>
+    <p class="feat-desc">Always watching. Always learning. Past incidents and traffic patterns become institutional memory — no manual work required.</p>
+    <a href="#" class="feat-arrow">Learn More →</a>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- DEMO SECTION -->
+<section class="demo-section" id="platform">
+  <div class="section-label">Live Demo</div>
+  <h2 class="section-title reveal">SEE IT<br>IN ACTION</h2>
+
+  <div class="demo-grid">
+    <!-- Alert Card -->
+    <div class="alert-card reveal">
+      <div class="alert-header">
+        <div>
+          <div class="alert-app">NexusAPP</div>
+        </div>
+        <div class="alert-time">9:18 AM</div>
+      </div>
+      <div class="alert-title-card">Intake: Kinesis Publish Timeout</div>
+      <div class="alert-badges">
+        <span class="badge badge-high">● High</span>
+        <span class="badge badge-open">Open</span>
+      </div>
+      <div class="alert-detail">
+        <strong>Impact</strong>
+        Intake service experiencing high error rates publishing to Kinesis stream.
+      </div>
+      <div class="alert-detail">
+        <strong>Root Cause</strong>
+        Kinesis shard throughput limit exceeded due to spike in log volume.
+      </div>
+      <div class="alert-detail">
+        <strong>Recommended Action</strong>
+        Scale up shard count and add retry backoff to intake publisher.
+      </div>
+      <div class="alert-footer">
+        <button class="alert-btn primary">View in Nexus</button>
+        <button class="alert-btn">Start Incident</button>
+      </div>
+    </div>
+
+    <!-- Chat Card -->
+    <div class="chat-card reveal">
+      <div class="chat-header">
+        <div class="chat-status-dot"></div>
+        <div class="chat-title-bar">Incident #4412 · Live Thread</div>
+      </div>
+      <div class="chat-body">
+        <div class="chat-msg">
+          <div class="chat-avatar avatar-user">SC</div>
+          <div class="chat-bubble">
+            <div class="chat-sender">Sherwood · 9:16 AM</div>
+            <div class="chat-text">@Nexus Can we determine when this became a problem?</div>
+          </div>
+        </div>
+        <div class="chat-msg">
+          <div class="chat-avatar avatar-ai">N</div>
+          <div class="chat-bubble">
+            <div class="chat-sender">Nexus · 9:17 AM</div>
+            <div class="chat-text">This started at <code>08:56 AM</code> this morning. Error rate crossed threshold after a deploy at <code>08:52 AM</code> — <code>intake-service v2.4.1</code>.</div>
+          </div>
+        </div>
+        <div class="chat-msg">
+          <div class="chat-avatar avatar-user">HV</div>
+          <div class="chat-bubble">
+            <div class="chat-sender">Henry · 9:19 AM</div>
+            <div class="chat-text">@Nexus tell @Cursor to increase the timeout on the <code>api</code> lambda</div>
+          </div>
+        </div>
+        <div class="chat-msg">
+          <div class="chat-avatar avatar-ai">N</div>
+          <div class="chat-bubble">
+            <div class="chat-sender">Nexus · 9:19 AM</div>
+            <div class="chat-text cursor-blink">Launching Cursor agent to increase timeout <code>30s → 60s</code>. PR #2920 opened by nexus-bot</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- PHILOSOPHY -->
+<section class="philosophy">
+  <div class="phil-layout">
+    <div class="phil-left reveal">
+      <div class="section-label">Our Philosophy</div>
+      <div class="big-stat">
+        10<span>×</span><br>FASTER
+      </div>
+      <p style="margin-top:24px; color: var(--muted); font-size: 15px; font-weight: 300; line-height: 1.8; max-width: 360px;">
+        On average, teams using Nexus resolve incidents 10× faster than with traditional observability tools. Because asking is faster than digging.
+      </p>
+    </div>
+    <div class="phil-right reveal">
+      <h2 class="section-title" style="font-size: clamp(36px, 4vw, 56px); margin-bottom: 40px;">READY FOR<br>ACTION</h2>
+      <ul class="phil-list">
+        <li class="phil-item">
+          <span class="phil-num">01</span>
+          <div>
+            <div class="phil-title">Less is More</div>
+            <div class="phil-desc">Observability platforms have accumulated hundreds of features. None of it makes systems more reliable. The best interface is chat — not dashboards.</div>
+          </div>
+        </li>
+        <li class="phil-item">
+          <span class="phil-num">02</span>
+          <div>
+            <div class="phil-title">AI First, Always</div>
+            <div class="phil-desc">Every feature is designed for an AI-first world where agents write code, debug production, and coordinate incident response autonomously.</div>
+          </div>
+        </li>
+        <li class="phil-item">
+          <span class="phil-num">03</span>
+          <div>
+            <div class="phil-title">Zero Busywork</div>
+            <div class="phil-desc">Setup should be effortless. Alerts should be signal, not noise. Insights should surface automatically. You ship — Nexus watches.</div>
+          </div>
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- INTEGRATIONS -->
+<section class="integrations">
+  <div class="section-label reveal">Integrations</div>
+  <h2 class="section-title reveal">WORKS WITH<br>YOUR STACK</h2>
+  <div class="int-grid reveal">
+    <div class="int-item"><span class="int-icon">⚡</span><div class="int-name">AWS</div></div>
+    <div class="int-item"><span class="int-icon">☁️</span><div class="int-name">GCP</div></div>
+    <div class="int-item"><span class="int-icon">🔷</span><div class="int-name">Azure</div></div>
+    <div class="int-item"><span class="int-icon">🐳</span><div class="int-name">Docker</div></div>
+    <div class="int-item"><span class="int-icon">⎈</span><div class="int-name">Kubernetes</div></div>
+    <div class="int-item"><span class="int-icon">🔔</span><div class="int-name">PagerDuty</div></div>
+    <div class="int-item"><span class="int-icon">💬</span><div class="int-name">Slack</div></div>
+    <div class="int-item"><span class="int-icon">🔗</span><div class="int-name">GitHub</div></div>
+    <div class="int-item"><span class="int-icon">🖱</span><div class="int-name">Cursor</div></div>
+    <div class="int-item"><span class="int-icon">📊</span><div class="int-name">Datadog</div></div>
+    <div class="int-item"><span class="int-icon">🔍</span><div class="int-name">Elastic</div></div>
+    <div class="int-item"><span class="int-icon">🧠</span><div class="int-name">Claude</div></div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- SECURITY -->
+<section class="security" id="security">
+  <div class="section-label reveal">Trust & Compliance</div>
+  <h2 class="section-title reveal">BULLETPROOF<br>SECURITY</h2>
+  <p class="reveal" style="max-width: 520px; color: var(--muted); font-size: 15px; font-weight: 300; line-height: 1.8; margin-bottom: 0;">
+    Enterprise-grade security built in from day one, not bolted on. Nexus is fully compliant so your data stays protected at every layer.
+  </p>
+
+  <div class="sec-grid reveal" style="margin-top: 40px;">
+    <div class="sec-badge"><div class="sec-name">SOC 2</div><div class="sec-sub">Type II</div></div>
+    <div class="sec-badge"><div class="sec-name">SOC 1</div><div class="sec-sub">Type II</div></div>
+    <div class="sec-badge"><div class="sec-name">ISO</div><div class="sec-sub">27001</div></div>
+    <div class="sec-badge"><div class="sec-name">ISO</div><div class="sec-sub">27017</div></div>
+    <div class="sec-badge"><div class="sec-name">GDPR</div><div class="sec-sub">Compliant</div></div>
+  </div>
+
+  <div class="sec-features">
+    <div class="sec-feat reveal">
+      <div class="sec-feat-num">01</div>
+      <div class="sec-feat-title">Data Residency Controls</div>
+      <div class="sec-feat-desc">Choose your storage region and data center. Meet data sovereignty requirements and ensure your data stays exactly where you need it.</div>
+    </div>
+    <div class="sec-feat reveal">
+      <div class="sec-feat-num">02</div>
+      <div class="sec-feat-title">End-to-End Encryption</div>
+      <div class="sec-feat-desc">Data encrypted in transit and at rest. Protected from your infrastructure to our storage, and automatically deleted when you're done.</div>
+    </div>
+    <div class="sec-feat reveal">
+      <div class="sec-feat-num">03</div>
+      <div class="sec-feat-title">Fine-Grained RBAC</div>
+      <div class="sec-feat-desc">Granular access control for every team member. Set permissions, track access, maintain complete audit trails across your organization.</div>
+    </div>
+  </div>
+</section>
+
+<!-- INVESTORS -->
+<section class="investors">
+  <div class="section-label reveal">Backed by</div>
+  <h2 class="section-title reveal">BACKED BY<br>BUILDERS</h2>
+
+  <div class="investor-marquee">
+    <div class="marquee-inner">
+      <div class="investor-chip"><span class="inv-name">Harrison Chase</span><span class="inv-company">LangChain</span></div>
+      <div class="investor-chip"><span class="inv-name">Matt Palmer</span><span class="inv-company">Replit</span></div>
+      <div class="investor-chip"><span class="inv-name">Andrew Qu</span><span class="inv-company">Vercel</span></div>
+      <div class="investor-chip"><span class="inv-name">Hunter Walk</span><span class="inv-company">Homebrew</span></div>
+      <div class="investor-chip"><span class="inv-name">Jordan Lewis</span><span class="inv-company">CockroachLabs</span></div>
+      <div class="investor-chip"><span class="inv-name">Paul Klein IV</span><span class="inv-company">Browserbase</span></div>
+      <div class="investor-chip"><span class="inv-name">Jay Hack</span><span class="inv-company">Codegen</span></div>
+      <div class="investor-chip"><span class="inv-name">Yohei Nakajima</span><span class="inv-company">Untapped Capital</span></div>
+      <div class="investor-chip"><span class="inv-name">George H-M</span><span class="inv-company">Fastino</span></div>
+      <div class="investor-chip"><span class="inv-name">Merrill Lutsky</span><span class="inv-company">Graphite</span></div>
+      <!-- Duplicate for seamless loop -->
+      <div class="investor-chip"><span class="inv-name">Harrison Chase</span><span class="inv-company">LangChain</span></div>
+      <div class="investor-chip"><span class="inv-name">Matt Palmer</span><span class="inv-company">Replit</span></div>
+      <div class="investor-chip"><span class="inv-name">Andrew Qu</span><span class="inv-company">Vercel</span></div>
+      <div class="investor-chip"><span class="inv-name">Hunter Walk</span><span class="inv-company">Homebrew</span></div>
+      <div class="investor-chip"><span class="inv-name">Jordan Lewis</span><span class="inv-company">CockroachLabs</span></div>
+      <div class="investor-chip"><span class="inv-name">Paul Klein IV</span><span class="inv-company">Browserbase</span></div>
+      <div class="investor-chip"><span class="inv-name">Jay Hack</span><span class="inv-company">Codegen</span></div>
+      <div class="investor-chip"><span class="inv-name">Yohei Nakajima</span><span class="inv-company">Untapped Capital</span></div>
+      <div class="investor-chip"><span class="inv-name">George H-M</span><span class="inv-company">Fastino</span></div>
+      <div class="investor-chip"><span class="inv-name">Merrill Lutsky</span><span class="inv-company">Graphite</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section" id="waitlist">
+  <div class="cta-glow"></div>
+  <h2 class="cta-title reveal">SAVE<br><span>THE DAY.</span></h2>
+  <p class="cta-sub reveal">The AI-native observability platform for fast-moving engineering teams. Ship with confidence. Fix in minutes, not hours.</p>
+  <div class="cta-form reveal">
+    <input type="email" class="cta-input" placeholder="your@email.com" id="emailInput">
+    <button class="cta-submit" onclick="handleWaitlist()">Request Access</button>
+  </div>
+  <div id="successMsg" style="display:none; margin-top:20px; font-family: var(--mono); font-size: 13px; color: var(--accent); letter-spacing: 1px; position: relative;">
+    ✓ You're on the list. We'll be in touch.
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer id="company">
+  <div class="footer-brand">
+    <a href="#" class="logo">NEXUS</a>
+    <div class="footer-tagline">ai-native observability<br>© 2026 Nexus Corp.</div>
+  </div>
+  <div class="footer-col">
+    <h4>Product</h4>
+    <ul>
+      <li><a href="#">Autonomous Alerts</a></li>
+      <li><a href="#">Conversational Debug</a></li>
+      <li><a href="#">Coding Agents</a></li>
+      <li><a href="#">Integrations</a></li>
+    </ul>
+  </div>
+  <div class="footer-col">
+    <h4>Company</h4>
+    <ul>
+      <li><a href="#">About</a></li>
+      <li><a href="#">Careers</a></li>
+      <li><a href="#">Blog</a></li>
+      <li><a href="#">Manifesto</a></li>
+    </ul>
+  </div>
+  <div class="footer-col">
+    <h4>Legal</h4>
+    <ul>
+      <li><a href="#">Privacy Policy</a></li>
+      <li><a href="#">Terms of Service</a></li>
+      <li><a href="#">DPA</a></li>
+      <li><a href="#">Contact</a></li>
+    </ul>
+  </div>
+</footer>
+
+<div class="footer-bottom">
+  <span class="footer-legal">NEXUS.CORP® · AI-NATIVE · 2026</span>
+  <span class="footer-legal" style="display:flex;gap:20px;">
+    <a href="#" style="color:var(--muted);text-decoration:none;font-family:var(--mono);font-size:10px;letter-spacing:1px;">LinkedIn</a>
+    <a href="#" style="color:var(--muted);text-decoration:none;font-family:var(--mono);font-size:10px;letter-spacing:1px;">X / Twitter</a>
+    <a href="#" style="color:var(--muted);text-decoration:none;font-family:var(--mono);font-size:10px;letter-spacing:1px;">GitHub</a>
+  </span>
+</div>
+
+<script>
+  // Scroll reveal
+  const reveals = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry, i) => {
+      if (entry.isIntersecting) {
+        setTimeout(() => {
+          entry.target.classList.add('visible');
+        }, 80);
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+
+  reveals.forEach(el => observer.observe(el));
+
+  // Staggered reveals in grid
+  document.querySelectorAll('.features .reveal, .demo-grid .reveal, .sec-features .reveal').forEach((el, i) => {
+    el.style.transitionDelay = `${i * 80}ms`;
+  });
+
+  // Waitlist form
+  function handleWaitlist() {
+    const input = document.getElementById('emailInput');
+    const msg = document.getElementById('successMsg');
+    if (input.value && input.value.includes('@')) {
+      input.parentElement.style.display = 'none';
+      msg.style.display = 'block';
+    } else {
+      input.style.borderColor = 'rgba(245,66,66,0.6)';
+      setTimeout(() => input.style.borderColor = '', 1200);
+    }
+  }
+
+  // Enter key on input
+  document.getElementById('emailInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') handleWaitlist();
+  });
+
+  // Nav scroll transparency
+  const nav = document.querySelector('nav');
+  window.addEventListener('scroll', () => {
+    if (window.scrollY > 60) {
+      nav.style.borderBottomColor = 'rgba(255,255,255,0.1)';
+    } else {
+      nav.style.borderBottomColor = 'var(--border)';
+    }
+  });
+</script>
+</body>
+</html>
